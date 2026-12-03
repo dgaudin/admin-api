@@ -264,8 +264,6 @@ class Users(DataModel, DB.Base, NotifyTable):
             return "Missing username"
         # Chat login method stored with the user defaults, not a user attribute (read by GrochatService.createUser)
         data.pop("keycloak", None)
-        if maildir and data.get("status", Users.NORMAL) == Users.NORMAL and Users.count() >= getLicense().users:
-            return "License user limit exceeded"
         if "domainID" in data:
             domain = Domains.query.filter(Domains.ID == data.get("domainID")).first()
         elif "@" in data["username"]:
@@ -316,8 +314,6 @@ class Users(DataModel, DB.Base, NotifyTable):
 
         isContact = patches.get("status", self.status) == Users.CONTACT
         if self.status != Users.NORMAL and patches.get("status", None) == Users.NORMAL:
-            if Users.count() >= getLicense().users:
-                raise ValueError("License user limit exceeded")
             if Users.count(Users.domainID == domain.ID) >= domain.maxUser:
                 raise ValueError("Maximum number of domain users reached")
 
@@ -630,9 +626,6 @@ class Users(DataModel, DB.Base, NotifyTable):
 
     @status.setter
     def status(self, val):
-        from tools.license import getLicense
-        if self.status and not val and Users.count() >= getLicense().users:
-            raise ValueError("License user limit exceeded")
         restored = []
         if self.status in [self.DELETED ,self.ADMIN] and val not in [self.DELETED ,self.ADMIN] and self.ID is not None:
             from tools.storage import requireStore
